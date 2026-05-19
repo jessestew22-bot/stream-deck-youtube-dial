@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "SDKVersion": 2,
+  "Author": "Jesse",
+  "Name": "YouTube Dial",
+  "Description": "Control the currently audible YouTube tab with a Stream Deck Plus dial.",
+  "Version": "0.1.0.0",
+  "UUID": "com.jesses.youtubedial",
+  "CodePath": "plugin.js",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "Actions": [
+    {
+      "UUID": "com.jesses.youtubedial.scrub",
+      "Name": "YouTube Dial Scrub",
+      "Tooltip": "Seek the currently audible YouTube tab.",
+      "Icon": "assets/action-icon",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescriptions": {
+          "Rotate": "Seek by 2 seconds",
+          "Push": "Restart video"
+        }
+      },
+      "States": [
+        {
+          "Image": "assets/action-icon"
+        }
+      ]
+    }
+  ]
+}
