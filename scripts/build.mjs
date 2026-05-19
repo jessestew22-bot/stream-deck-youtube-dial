@@ -25,7 +25,8 @@ await build({
   platform: "node",
   target: "node24",
   outfile: path.join(pluginDir, "helper.js"),
-  format: "esm"
+  format: "esm",
+  banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" }
 });
 
 await build({
