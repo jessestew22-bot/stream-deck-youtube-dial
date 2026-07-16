@@ -17203,7 +17203,7 @@ function makeRequestId() {
 }
 function isStatusMessage(value) {
   if (!isRecord(value) || value.type !== "status") return false;
-  return isStatusState(value.state) && typeof value.message === "string";
+  return isStatusState(value.state) && typeof value.message === "string" && (value.requestId === void 0 || typeof value.requestId === "string");
 }
 function isRecord(value) {
   return typeof value === "object" && value !== null;
@@ -17220,24 +17220,68 @@ var YouTubeDialScrub = class extends SingletonAction {
   }
   helper;
   manifestId = "com.jesses.youtubedial.scrub";
+  pendingRequestIds = /* @__PURE__ */ new Set();
   onWillAppear(ev) {
     if (!ev.action.isDial()) return;
     void ev.action.setFeedback({ title: "YouTube", value: "Ready" });
     this.helper.onStatus((status) => {
+      if (status.requestId && !this.pendingRequestIds.delete(status.requestId)) return;
+      if (!status.requestId && isPlaybackRateStatusMessage(status.message)) return;
       if (ev.action.isDial()) void ev.action.setFeedback({ title: "YouTube", value: status.message });
     });
   }
   onDialRotate(ev) {
     const seconds = secondsForDialTicks(ev.payload.ticks);
     if (!seconds) return;
-    this.helper.send({ type: "command", command: "seekBy", seconds, requestId: makeRequestId() });
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "seekBy", seconds, requestId });
   }
   onDialUp(_ev) {
-    this.helper.send({ type: "command", command: "restart", requestId: makeRequestId() });
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "restart", requestId });
   }
 };
 function secondsForDialTicks(ticks) {
   return ticks * 2;
+}
+function isPlaybackRateStatusMessage(message) {
+  return /^\d+(?:\.\d+)?x$/.test(message);
+}
+
+// src/plugin/actions/youtube-dial-speed.ts
+var YouTubeDialSpeed = class extends SingletonAction {
+  constructor(helper2) {
+    super();
+    this.helper = helper2;
+  }
+  helper;
+  manifestId = "com.jesses.youtubedial.speed";
+  pendingRequestIds = /* @__PURE__ */ new Set();
+  onWillAppear(ev) {
+    if (!ev.action.isDial()) return;
+    void ev.action.setFeedback({ title: "YouTube Speed", value: "0.05x steps" });
+    this.helper.onStatus((status) => {
+      if (status.requestId && !this.pendingRequestIds.delete(status.requestId)) return;
+      if (ev.action.isDial()) void ev.action.setFeedback({ title: "YouTube Speed", value: status.message });
+    });
+  }
+  onDialRotate(ev) {
+    const delta = playbackRateDeltaForDialTicks(ev.payload.ticks);
+    if (!delta) return;
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "adjustPlaybackRate", delta, requestId });
+  }
+  onDialUp(_ev) {
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "resetPlaybackRate", requestId });
+  }
+};
+function playbackRateDeltaForDialTicks(ticks) {
+  return Math.round(ticks * 5) / 100;
 }
 
 // src/plugin/helper-client.ts
@@ -17259,7 +17303,8 @@ var HelperClient = class {
       this.socket.send(JSON.stringify(command));
       return;
     }
-    this.emit({ type: "status", state: "helper_offline", message: "Helper offline" });
+    this.emit({ type: "status", state: "helper_offline", message: "Helper offline", requestId: command.requestId });
+    this.startHelperProcess();
     this.connect();
   }
   onStatus(listener) {
@@ -17269,8 +17314,12 @@ var HelperClient = class {
   startHelperProcess() {
     if (this.helper) return;
     this.helper = spawn(process.execPath, [resolveHelperPath()], { stdio: "ignore", windowsHide: true });
+    this.helper.once("error", () => {
+      this.helper = void 0;
+    });
     this.helper.once("exit", () => {
       this.helper = void 0;
+      if (this.socket?.readyState !== wrapper_default.OPEN) this.scheduleReconnect();
     });
   }
   connect() {
@@ -17288,6 +17337,7 @@ var HelperClient = class {
     this.socket.on("error", () => this.emit({ type: "status", state: "helper_offline", message: "Helper offline" }));
   }
   scheduleReconnect() {
+    this.startHelperProcess();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => this.connect(), 2e3);
   }
@@ -17310,6 +17360,7 @@ function parseMessage(raw) {
 var helper = new HelperClient();
 helper.start();
 plugin_default.actions.registerAction(new YouTubeDialScrub(helper));
+plugin_default.actions.registerAction(new YouTubeDialSpeed(helper));
 void plugin_default.connect();
 /*! Bundled license information:
 

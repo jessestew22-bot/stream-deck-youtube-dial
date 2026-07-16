@@ -24,7 +24,8 @@ export class HelperClient {
       return;
     }
 
-    this.emit({ type: "status", state: "helper_offline", message: "Helper offline" });
+    this.emit({ type: "status", state: "helper_offline", message: "Helper offline", requestId: command.requestId });
+    this.startHelperProcess();
     this.connect();
   }
 
@@ -36,8 +37,12 @@ export class HelperClient {
   private startHelperProcess(): void {
     if (this.helper) return;
     this.helper = spawn(process.execPath, [resolveHelperPath()], { stdio: "ignore", windowsHide: true });
+    this.helper.once("error", () => {
+      this.helper = undefined;
+    });
     this.helper.once("exit", () => {
       this.helper = undefined;
+      if (this.socket?.readyState !== WebSocket.OPEN) this.scheduleReconnect();
     });
   }
 
@@ -58,6 +63,7 @@ export class HelperClient {
   }
 
   private scheduleReconnect(): void {
+    this.startHelperProcess();
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => this.connect(), 2000);
   }

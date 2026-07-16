@@ -1,10 +1,18 @@
 {
   "name": "stream-deck-youtube-dial",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jessestew22-bot/stream-deck-youtube-dial.git"
+  },
+  "homepage": "https://github.com/jessestew22-bot/stream-deck-youtube-dial#readme",
+  "bugs": "https://github.com/jessestew22-bot/stream-deck-youtube-dial/issues",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-release.ps1",
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke:helper": "node scripts/smoke-helper.mjs"
@@ -14,6 +22,7 @@
     "ws": "^8.20.1"
   },
   "devDependencies": {
+    "@elgato/cli": "^1.7.4",
     "@types/chrome": "^0.1.1",
     "@types/node": "^24.0.0",
     "@types/ws": "^8.18.1",

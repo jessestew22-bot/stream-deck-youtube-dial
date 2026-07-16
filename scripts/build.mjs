@@ -10,7 +10,7 @@ await fs.mkdir(pluginDir, { recursive: true });
 await fs.mkdir(extensionDir, { recursive: true });
 
 await build({
-  entryPoints: ["src/plugin/plugin.ts"],
+  entryPoints: [path.join(root, "src", "plugin", "plugin.ts")],
   bundle: true,
   platform: "node",
   target: "node24",
@@ -20,7 +20,7 @@ await build({
 });
 
 await build({
-  entryPoints: ["src/helper/main.ts"],
+  entryPoints: [path.join(root, "src", "helper", "main.ts")],
   bundle: true,
   platform: "node",
   target: "node24",
@@ -30,7 +30,7 @@ await build({
 });
 
 await build({
-  entryPoints: ["src/extension/background.ts"],
+  entryPoints: [path.join(root, "src", "extension", "background.ts")],
   bundle: true,
   platform: "browser",
   target: "chrome116",
@@ -39,7 +39,7 @@ await build({
 });
 
 await build({
-  entryPoints: ["src/extension/content.ts"],
+  entryPoints: [path.join(root, "src", "extension", "content.ts")],
   bundle: true,
   platform: "browser",
   target: "chrome116",

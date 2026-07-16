@@ -9,6 +9,7 @@ export type DialCommandSender = {
 
 export class YouTubeDialScrub extends SingletonAction {
   override readonly manifestId = "com.jesses.youtubedial.scrub";
+  private readonly pendingRequestIds = new Set<string>();
 
   constructor(private readonly helper: DialCommandSender) {
     super();
@@ -18,6 +19,8 @@ export class YouTubeDialScrub extends SingletonAction {
     if (!ev.action.isDial()) return;
     void ev.action.setFeedback({ title: "YouTube", value: "Ready" });
     this.helper.onStatus((status) => {
+      if (status.requestId && !this.pendingRequestIds.delete(status.requestId)) return;
+      if (!status.requestId && isPlaybackRateStatusMessage(status.message)) return;
       if (ev.action.isDial()) void ev.action.setFeedback({ title: "YouTube", value: status.message });
     });
   }
@@ -25,14 +28,22 @@ export class YouTubeDialScrub extends SingletonAction {
   override onDialRotate(ev: DialRotateEvent): void {
     const seconds = secondsForDialTicks(ev.payload.ticks);
     if (!seconds) return;
-    this.helper.send({ type: "command", command: "seekBy", seconds, requestId: makeRequestId() });
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "seekBy", seconds, requestId });
   }
 
   override onDialUp(_ev: DialUpEvent): void {
-    this.helper.send({ type: "command", command: "restart", requestId: makeRequestId() });
+    const requestId = makeRequestId();
+    this.pendingRequestIds.add(requestId);
+    this.helper.send({ type: "command", command: "restart", requestId });
   }
 }
 
 export function secondsForDialTicks(ticks: number): number {
   return ticks * 2;
+}
+
+export function isPlaybackRateStatusMessage(message: string): boolean {
+  return /^\d+(?:\.\d+)?x$/.test(message);
 }

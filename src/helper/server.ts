@@ -38,6 +38,7 @@ export async function createHelperServer(options: { port: number }): Promise<Hel
     });
 
     socket.on("close", () => clients.delete(socket));
+    socket.on("error", () => clients.delete(socket));
   });
 
   await new Promise<void>((resolve) => wss.once("listening", resolve));

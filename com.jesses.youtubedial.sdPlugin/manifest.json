@@ -3,8 +3,10 @@
   "SDKVersion": 2,
   "Author": "Jesse",
   "Name": "YouTube Dial",
+  "Category": "YouTube Dial",
   "Description": "Control the currently audible YouTube tab with a Stream Deck Plus dial.",
-  "Version": "0.1.0.0",
+  "Icon": "assets/plugin-icon",
+  "Version": "0.3.0.0",
   "UUID": "com.jesses.youtubedial",
   "CodePath": "plugin.js",
   "Nodejs": {
@@ -25,13 +27,28 @@
       "Name": "YouTube Dial Scrub",
       "Tooltip": "Seek the currently audible YouTube tab.",
       "Icon": "assets/action-icon",
-      "Controllers": ["Encoder"],
+      "Controllers": [
+        "Encoder"
+      ],
       "Encoder": {
-        "layout": "$B1",
-        "TriggerDescriptions": {
-          "Rotate": "Seek by 2 seconds",
-          "Push": "Restart video"
+        "layout": "$B1"
+      },
+      "States": [
+        {
+          "Image": "assets/action-icon"
         }
+      ]
+    },
+    {
+      "UUID": "com.jesses.youtubedial.speed",
+      "Name": "YouTube Dial Speed",
+      "Tooltip": "Adjust the currently audible YouTube video's playback speed.",
+      "Icon": "assets/action-icon",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$B1"
       },
       "States": [
         {

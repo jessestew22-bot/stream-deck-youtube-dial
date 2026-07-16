@@ -3667,11 +3667,13 @@ function isCommandMessage(value) {
   if (!isRecord(value) || value.type !== "command" || typeof value.requestId !== "string") return false;
   if (value.command === "seekBy") return typeof value.seconds === "number";
   if (value.command === "restart") return !("seconds" in value);
+  if (value.command === "adjustPlaybackRate") return typeof value.delta === "number" && Number.isFinite(value.delta);
+  if (value.command === "resetPlaybackRate") return !("delta" in value);
   return false;
 }
 function isStatusMessage(value) {
   if (!isRecord(value) || value.type !== "status") return false;
-  return isStatusState(value.state) && typeof value.message === "string";
+  return isStatusState(value.state) && typeof value.message === "string" && (value.requestId === void 0 || typeof value.requestId === "string");
 }
 function isRecord(value) {
   return typeof value === "object" && value !== null;
@@ -3706,6 +3708,7 @@ async function createHelperServer(options) {
       }
     });
     socket.on("close", () => clients.delete(socket));
+    socket.on("error", () => clients.delete(socket));
   });
   await new Promise((resolve) => wss.once("listening", resolve));
   const address = wss.address();

@@ -1,6 +1,8 @@
 export type CommandMessage =
   | { type: "command"; command: "seekBy"; seconds: number; requestId: string }
-  | { type: "command"; command: "restart"; requestId: string };
+  | { type: "command"; command: "restart"; requestId: string }
+  | { type: "command"; command: "adjustPlaybackRate"; delta: number; requestId: string }
+  | { type: "command"; command: "resetPlaybackRate"; requestId: string };
 
 export type StatusState = "ok" | "no_target" | "helper_offline" | "extension_offline" | "player_error";
 
@@ -8,6 +10,7 @@ export type StatusMessage = {
   type: "status";
   state: StatusState;
   message: string;
+  requestId?: string;
 };
 
 export type BridgeMessage = CommandMessage | StatusMessage | { type: "hello"; role: "plugin" | "extension" };
@@ -20,12 +23,18 @@ export function isCommandMessage(value: unknown): value is CommandMessage {
   if (!isRecord(value) || value.type !== "command" || typeof value.requestId !== "string") return false;
   if (value.command === "seekBy") return typeof value.seconds === "number";
   if (value.command === "restart") return !("seconds" in value);
+  if (value.command === "adjustPlaybackRate") return typeof value.delta === "number" && Number.isFinite(value.delta);
+  if (value.command === "resetPlaybackRate") return !("delta" in value);
   return false;
 }
 
 export function isStatusMessage(value: unknown): value is StatusMessage {
   if (!isRecord(value) || value.type !== "status") return false;
-  return isStatusState(value.state) && typeof value.message === "string";
+  return (
+    isStatusState(value.state) &&
+    typeof value.message === "string" &&
+    (value.requestId === undefined || typeof value.requestId === "string")
+  );
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
